@@ -1,0 +1,10 @@
+/**
+ * Main styles entry point
+ * Import all shared component styles here
+ * Note: global.css should be imported in +layout.svelte
+ */
+
+@import './buttons.css';
+@import './forms.css';
+@import './cards.css';
+@import './layout.css';

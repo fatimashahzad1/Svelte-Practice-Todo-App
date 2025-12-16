@@ -1,0 +1,61 @@
+/**
+ * Layout component styles
+ * Common layout utilities and page structures
+ */
+
+.page-section {
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 2rem;
+  color: var(--color-theme-1);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 3rem;
+  background-color: rgba(255, 255, 255, 0.45);
+  border-radius: 8px;
+}
+
+.empty-state p {
+  margin-bottom: 1.5rem;
+  font-size: 1.1rem;
+}
+
+.grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.grid-auto-fill {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.grid-single {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .grid-auto-fill {
+    grid-template-columns: 1fr;
+  }
+}
