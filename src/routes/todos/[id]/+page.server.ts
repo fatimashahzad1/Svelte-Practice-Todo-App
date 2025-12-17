@@ -1,17 +1,18 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
-import * as todosService from '$lib/server/todos';
+import { trpcServer } from '$lib/trpc/server';
+import { TRPCError } from '@trpc/server';
+import { isRedirect } from '$lib/server/utils';
 
 export const load: PageServerLoad = async ({ params }) => {
-  const todo = todosService.getTodoById(params.id);
-
-  if (!todo) {
+  try {
+    const todo = await trpcServer.todo.byId({ id: params.id });
+    return {
+      todo,
+    };
+  } catch (err) {
     error(404, 'Todo not found');
   }
-
-  return {
-    todo,
-  };
 };
 
 export const actions: Actions = {
@@ -44,30 +45,68 @@ export const actions: Actions = {
       });
     }
 
-    const updated = todosService.updateTodo(params.id, {
-      title: title.trim(),
-      description: description ? (description as string).trim() : undefined,
-      completed,
-    });
+    try {
+      await trpcServer.todo.update({
+        id: params.id,
+        title: title.trim(),
+        description: description ? (description as string).trim() : undefined,
+        completed,
+      });
 
-    if (!updated) {
-      return fail(404, {
-        error: 'Todo not found',
+      redirect(303, '/todos');
+    } catch (err) {
+      // Re-throw redirect errors (SvelteKit uses redirect() by throwing)
+      // Redirects must be allowed to propagate to SvelteKit's router
+      if (isRedirect(err)) {
+        throw err;
+      }
+
+      // Handle tRPC NOT_FOUND errors
+      if (err instanceof TRPCError) {
+        if (err.code === 'NOT_FOUND') {
+          return fail(404, {
+            error: err.message || 'Todo not found',
+          });
+        }
+        return fail(400, {
+          error: err.message || 'Failed to update todo',
+        });
+      }
+
+      console.error('Error updating todo:', err);
+      return fail(500, {
+        error: 'Failed to update todo',
       });
     }
-
-    redirect(303, '/todos');
   },
 
   delete: async ({ params }) => {
-    const deleted = todosService.deleteTodo(params.id);
+    try {
+      await trpcServer.todo.delete({ id: params.id });
+      redirect(303, '/todos');
+    } catch (err) {
+      // Re-throw redirect errors (SvelteKit uses redirect() by throwing)
+      // Redirects must be allowed to propagate to SvelteKit's router
+      if (isRedirect(err)) {
+        throw err;
+      }
 
-    if (!deleted) {
-      return fail(404, {
-        error: 'Todo not found',
+      // Handle tRPC NOT_FOUND errors
+      if (err instanceof TRPCError) {
+        if (err.code === 'NOT_FOUND') {
+          return fail(404, {
+            error: err.message || 'Todo not found',
+          });
+        }
+        return fail(400, {
+          error: err.message || 'Failed to delete todo',
+        });
+      }
+
+      console.error('Error deleting todo:', err);
+      return fail(500, {
+        error: 'Failed to delete todo',
       });
     }
-
-    redirect(303, '/todos');
   },
 };

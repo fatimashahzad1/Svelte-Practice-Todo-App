@@ -1,8 +1,8 @@
 import type { PageServerLoad } from './$types';
-import * as todosService from '$lib/server/todos';
+import { trpcServer } from '$lib/trpc/server';
 
 export const load: PageServerLoad = async () => {
-  const todos = todosService.getAllTodos();
+  const todos = await trpcServer.todo.list();
   return {
     todos,
   };

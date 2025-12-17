@@ -1,6 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions } from './$types';
-import * as todosService from '$lib/server/todos';
+import { trpcServer } from '$lib/trpc/server';
+import { TRPCError } from '@trpc/server';
+import { isRedirect } from '$lib/server/utils';
 
 export const actions: Actions = {
   create: async ({ request }) => {
@@ -37,11 +39,35 @@ export const actions: Actions = {
       });
     }
 
-    const todo = todosService.createTodo({
-      title: title.trim(),
-      description: description ? (description as string).trim() : undefined,
-    });
+    try {
+      const todo = await trpcServer.todo.create({
+        title: title.trim(),
+        description: description ? (description as string).trim() : undefined,
+      });
 
-    redirect(303, `/todos/${todo.id}`);
+      redirect(303, `/todos/${todo.id}`);
+    } catch (err) {
+      // Re-throw redirect errors (SvelteKit uses redirect() by throwing)
+      // Redirects must be allowed to propagate to SvelteKit's router
+      if (isRedirect(err)) {
+        throw err;
+      }
+
+      // Handle tRPC errors
+      if (err instanceof TRPCError) {
+        return fail(400, {
+          title,
+          description,
+          error: err.message || 'Failed to create todo',
+        });
+      }
+
+      console.error('Error creating todo:', err);
+      return fail(500, {
+        title,
+        description,
+        error: 'Failed to create todo',
+      });
+    }
   },
 };
