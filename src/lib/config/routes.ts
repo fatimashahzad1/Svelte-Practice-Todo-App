@@ -9,6 +9,11 @@ export const routes = {
     create: '/todos/new',
     detail: (id: string) => `/todos/${id}`,
   },
+  auth: {
+    login: '/auth/login',
+    register: '/auth/register',
+    logout: '/auth/logout',
+  },
 } as const;
 
 /**

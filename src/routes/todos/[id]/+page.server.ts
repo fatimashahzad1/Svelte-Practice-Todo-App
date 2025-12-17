@@ -1,12 +1,14 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
-import { trpcServer } from '$lib/trpc/server';
+import { appRouter } from '$lib/server/routers/_app';
 import { TRPCError } from '@trpc/server';
 import { isRedirect } from '$lib/server/utils';
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async (event) => {
   try {
-    const todo = await trpcServer.todo.byId({ id: params.id });
+    // Create tRPC caller with event context for protected procedures
+    const caller = appRouter.createCaller({ event });
+    const todo = await caller.todo.byId({ id: event.params.id });
     return {
       todo,
     };
@@ -16,7 +18,8 @@ export const load: PageServerLoad = async ({ params }) => {
 };
 
 export const actions: Actions = {
-  update: async ({ params, request }) => {
+  update: async (event) => {
+    const { params, request } = event;
     const data = await request.formData();
     const title = data.get('title');
     const description = data.get('description');
@@ -46,7 +49,9 @@ export const actions: Actions = {
     }
 
     try {
-      await trpcServer.todo.update({
+      // Create tRPC caller with event context for protected procedures
+      const caller = appRouter.createCaller({ event: event as any });
+      await caller.todo.update({
         id: params.id,
         title: title.trim(),
         description: description ? (description as string).trim() : undefined,
@@ -80,9 +85,11 @@ export const actions: Actions = {
     }
   },
 
-  delete: async ({ params }) => {
+  delete: async (event) => {
     try {
-      await trpcServer.todo.delete({ id: params.id });
+      // Create tRPC caller with event context for protected procedures
+      const caller = appRouter.createCaller({ event: event as any });
+      await caller.todo.delete({ id: event.params.id });
       redirect(303, '/todos');
     } catch (err) {
       // Re-throw redirect errors (SvelteKit uses redirect() by throwing)

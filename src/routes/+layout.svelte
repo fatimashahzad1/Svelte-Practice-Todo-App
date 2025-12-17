@@ -2,12 +2,13 @@
 	import Header from '$lib/components/Header.svelte';
 	import Footer from '$lib/components/Footer.svelte';
 	import '$lib/styles/global.css';
+	import type { PageData } from './$types';
 
-	let { children } = $props();
+	let { children, data }: { children: any; data: PageData } = $props();
 </script>
 
 <div class="app">
-	<Header />
+	<Header user={data.user} />
 
 	<main>
 		{@render children()}

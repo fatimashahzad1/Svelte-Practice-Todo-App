@@ -1,14 +1,17 @@
 import { z } from 'zod';
-import { router, publicProcedure } from '../trpc';
+import { router, protectedProcedure } from '../trpc';
 import { db } from '../db';
 import { TRPCError } from '@trpc/server';
 
 export const todoRouter = router({
   /**
-   * Get all todos
+   * Get all todos for the authenticated user
    */
-  list: publicProcedure.query(async () => {
+  list: protectedProcedure.query(async ({ ctx }) => {
     const todos = await db.todo.findMany({
+      where: {
+        userId: ctx.user.userId,
+      },
       orderBy: {
         createdAt: 'desc',
       },
@@ -17,13 +20,16 @@ export const todoRouter = router({
   }),
 
   /**
-   * Get a single todo by ID
+   * Get a single todo by ID (only if it belongs to the user)
    */
-  byId: publicProcedure
+  byId: protectedProcedure
     .input(z.object({ id: z.string() }))
-    .query(async ({ input }) => {
-      const todo = await db.todo.findUnique({
-        where: { id: input.id },
+    .query(async ({ input, ctx }) => {
+      const todo = await db.todo.findFirst({
+        where: {
+          id: input.id,
+          userId: ctx.user.userId,
+        },
       });
 
       if (!todo) {
@@ -37,9 +43,9 @@ export const todoRouter = router({
     }),
 
   /**
-   * Create a new todo
+   * Create a new todo for the authenticated user
    */
-  create: publicProcedure
+  create: protectedProcedure
     .input(
       z.object({
         title: z
@@ -52,20 +58,21 @@ export const todoRouter = router({
           .optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const todo = await db.todo.create({
         data: {
           title: input.title.trim(),
           description: input.description?.trim() || null,
+          userId: ctx.user.userId,
         },
       });
       return todo;
     }),
 
   /**
-   * Update an existing todo
+   * Update an existing todo (only if it belongs to the user)
    */
-  update: publicProcedure
+  update: protectedProcedure
     .input(
       z.object({
         id: z.string(),
@@ -81,12 +88,15 @@ export const todoRouter = router({
         completed: z.boolean().optional(),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const { id, ...data } = input;
 
-      // Check if todo exists
-      const existing = await db.todo.findUnique({
-        where: { id },
+      // Check if todo exists and belongs to user
+      const existing = await db.todo.findFirst({
+        where: {
+          id,
+          userId: ctx.user.userId,
+        },
       });
 
       if (!existing) {
@@ -111,13 +121,16 @@ export const todoRouter = router({
     }),
 
   /**
-   * Delete a todo
+   * Delete a todo (only if it belongs to the user)
    */
-  delete: publicProcedure
+  delete: protectedProcedure
     .input(z.object({ id: z.string() }))
-    .mutation(async ({ input }) => {
-      const existing = await db.todo.findUnique({
-        where: { id: input.id },
+    .mutation(async ({ input, ctx }) => {
+      const existing = await db.todo.findFirst({
+        where: {
+          id: input.id,
+          userId: ctx.user.userId,
+        },
       });
 
       if (!existing) {

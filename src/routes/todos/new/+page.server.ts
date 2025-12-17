@@ -1,11 +1,12 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions } from './$types';
-import { trpcServer } from '$lib/trpc/server';
+import { appRouter } from '$lib/server/routers/_app';
 import { TRPCError } from '@trpc/server';
 import { isRedirect } from '$lib/server/utils';
 
 export const actions: Actions = {
-  create: async ({ request }) => {
+  create: async (event) => {
+    const { request } = event;
     const data = await request.formData();
     const title = data.get('title');
     const description = data.get('description');
@@ -40,7 +41,9 @@ export const actions: Actions = {
     }
 
     try {
-      const todo = await trpcServer.todo.create({
+      // Create tRPC caller with event context for protected procedures
+      const caller = appRouter.createCaller({ event: event as any });
+      const todo = await caller.todo.create({
         title: title.trim(),
         description: description ? (description as string).trim() : undefined,
       });
